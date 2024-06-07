@@ -79,11 +79,15 @@ class AwsNukeExporter:
             raise ExportToCsvError(f"failed to export data to CSV, {e}")
 
     def _export_to_json(self, data):
-        """Export data to JSON format."""
+        """Export data to JSON format and sort the keys."""
         try:
             self._ensure_correct_extension(".json")
             with open(self.destination, "w") as file:
-                json.dump(data, file, indent=4)
+                sorted_data = {
+                    key: {k: v for k, v in sorted(region.items(), key=lambda item: item[0])}
+                    for key, region in data.items()
+                }
+                json.dump(sorted_data, file, indent=4)
             self.logger.info("Data successfully exported to JSON")
         except Exception as e:
             raise ExportToJsonError(f"failed to export data to JSON, {e}")
