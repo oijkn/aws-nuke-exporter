@@ -19,6 +19,7 @@ class AwsNukeExporter:
     DETAILS_END_PATTERN = re.compile(rf'(|.*?")\](?: - |[ -]*(?={TRUNCATED}|$))(.*)')
     CUT_DETAILS_PATTERN = re.compile(r'(.*) - ([^"]+)')
     CUT_AFTER_VALUE_PATTERN = re.compile(rf'(?<!: )",?(?:{TRUNCATED})?$')
+    QUOTED_VALUE_PATTERN = re.compile(r'"?(.*?)"?')  # A value can hold quotes of its own
     ID_PATTERN = re.compile(r"(\S.*?) - (?:\[(.*?)\] - )?(\S.*)")
 
     def __init__(self, report_path, output_format="json", destination=None, logger=None):
@@ -40,12 +41,13 @@ class AwsNukeExporter:
             key, separator, value = detail.partition(": ")
             if not separator:  # Property cut before its value
                 continue
+            value = AwsNukeExporter.QUOTED_VALUE_PATTERN.fullmatch(value).group(1)
             if key.startswith("role:"):
-                details.setdefault("Role", {})[key.split(":", 1)[1]] = value.strip('"')
+                details.setdefault("Role", {})[key.split(":", 1)[1]] = value
             elif key.startswith("tag:"):
-                details["Tag"][key.split(":", 1)[1]] = value.strip('"')
+                details["Tag"][key.split(":", 1)[1]] = value
             else:
-                details[key] = value.strip('"')
+                details[key] = value
         return {k: v for k, v in details.items() if v}  # Remove empty sections
 
     def _split_id_details_status(self, text):

@@ -58,6 +58,18 @@ class TestAwsNukeExporter(unittest.TestCase):
         self.assertEqual(self._parse('us-east-1 - ECSTask - [Name: "x - [y<<OutputTruncated>>'),
                          ("", {"Name": "x - [y<<OutputTruncated>>"}, "<<OutputTruncated>>"))
 
+    def test_parse_line_with_quotes_in_value(self):
+        """Test that only the quotes added by aws-nuke are removed from a value."""
+        for key, read in (("patternString", lambda d: d["patternString"]),
+                          ("role:Name", lambda d: d["Role"]["Name"]),
+                          ("tag:Name", lambda d: d["Tag"]["Name"])):
+            for value in ('src="[^"]*"', '"quoted"', '"', 'plain'):
+                with self.subTest(key=key, value=value):
+                    resource_id, details, status = self._parse(
+                        f'us-east-1 - WAFRegionalRegexPatternString - [ID: "a1b2", {key}: "{value}"] - would remove')
+                    self.assertEqual((resource_id, details["ID"], read(details), status),
+                                     ("", "a1b2", value, "would remove"))
+
     def test_parse_line_with_brackets_or_dashes_in_id(self):
         """Test that an ID which looks like details or like a separator is kept whole."""
         for resource_id in ("[prod] CPU high", "[prod: eu] CPU high", "CPU - high"):
