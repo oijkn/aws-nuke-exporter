@@ -64,6 +64,14 @@ docker run docker run --rm -v $PWD/:/data <image_name> /data/<aws-nuke-output_fi
 - `-q, --quiet`: Run in quiet mode, no logs will be printed to stdout (default: False).
 - `-v, --version`: Prints the version of the tool.
 
+### Incomplete lines
+
+Some lines of the report lack a field, and the export shows it as follows:
+
+- aws-nuke prints no ID for some resource types, such as `ECSTask`: `ID` is empty.
+- aws-nuke prints no details for some resource types: `Details` is empty.
+- The line was cut (`<<OutputTruncated>>`): `Details` holds what could be read, and `RemovalStatus` is `<<OutputTruncated>>`, because the real status is unknown.
+
 ### Examples
 
 Export AWS Nuke output to JSON:

@@ -11,7 +11,15 @@ from aws_nuke_exporter.json_logger import JsonLogger
 
 class AwsNukeExporter:
     ANSI_ESCAPE_PATTERN = re.compile(r"\x1b\[\d*m")
-    LINE_PATTERN = re.compile(r"(\S+) - (\S+) - (\S.*?) - (?:\[(.*?)\] - )?(\S.*)")
+    TRUNCATED = "<<OutputTruncated>>"
+    LINE_PATTERN = re.compile(r"(\S+) - (\S+) - (.*)")
+    # aws-nuke omits the ID or the Details of resource types that have none.
+    # The lookahead tells the start of the Details from a "[" inside an ID.
+    DETAILS_START_PATTERN = re.compile(rf'(?:(.*?) - )??\[(?=\] - |[^"\[\]]*(?:: "|{TRUNCATED}))(.*)')
+    DETAILS_END_PATTERN = re.compile(rf'(|.*?")\](?: - |[ -]*(?={TRUNCATED}|$))(.*)')
+    CUT_DETAILS_PATTERN = re.compile(r'(.*) - ([^"]+)')
+    CUT_AFTER_VALUE_PATTERN = re.compile(rf'(?<!: )",?(?:{TRUNCATED})?$')
+    ID_PATTERN = re.compile(r"(\S.*?) - (?:\[(.*?)\] - )?(\S.*)")
 
     def __init__(self, report_path, output_format="json", destination=None, logger=None):
         self.report_path = report_path
@@ -29,7 +37,9 @@ class AwsNukeExporter:
         """Parse and structure details from an array of strings."""
         details = {"Tag": {}}
         for detail in details_array:
-            key, _, value = detail.partition(": ")
+            key, separator, value = detail.partition(": ")
+            if not separator:  # Property cut before its value
+                continue
             if key.startswith("role:"):
                 details.setdefault("Role", {})[key.split(":", 1)[1]] = value.strip('"')
             elif key.startswith("tag:"):
@@ -38,19 +48,44 @@ class AwsNukeExporter:
                 details[key] = value.strip('"')
         return {k: v for k, v in details.items() if v}  # Remove empty sections
 
+    def _split_id_details_status(self, text):
+        """Split the end of a line into ID, details and removal status, any of which can be missing."""
+        start = self.DETAILS_START_PATTERN.match(text)
+        if start:
+            resource_id, details = start.groups()
+            end = self.DETAILS_END_PATTERN.match(details)
+            if end:
+                return (resource_id, *end.groups())
+            cut = self.CUT_DETAILS_PATTERN.fullmatch(details)
+            if cut and not details.endswith(self.TRUNCATED):
+                return (resource_id, *cut.groups())
+            status = self.TRUNCATED if details.endswith(self.TRUNCATED) else ""
+            return resource_id, self.CUT_AFTER_VALUE_PATTERN.sub('"', details), status
+
+        match = self.ID_PATTERN.match(text)
+        if match:
+            return match.groups()
+        if text.endswith(self.TRUNCATED):
+            return text, "", self.TRUNCATED
+        return None
+
     def _parse_line_structured_details(self, line):
         """Parse a line from the AWS Nuke output."""
-        clean_line = self._remove_ansi_codes(line)
+        clean_line = self._remove_ansi_codes(line).rstrip("\n")
         match = self.LINE_PATTERN.match(clean_line)
         if not match:
             return None
 
-        region, resource_type, resource_id, details, status = match.groups()
-        details = details or ""  # Ensure details is not None
+        region, resource_type, text = match.groups()
+        fields = self._split_id_details_status(text)
+        if not fields:
+            return None
+
+        resource_id, details, status = fields
         return {
             "Region": region,
             "ResourceType": resource_type,
-            "ID": resource_id,
+            "ID": resource_id or "",
             "Details": self._parse_and_structure_details(details.split(", ")) if details else {},
             "RemovalStatus": status,
         }
