@@ -70,6 +70,29 @@ class TestAwsNukeExporter(unittest.TestCase):
                     self.assertEqual((resource_id, details["ID"], read(details), status),
                                      ("", "a1b2", value, "would remove"))
 
+    def test_parse_line_with_separators_in_value(self):
+        """Test that a value is kept whole when it holds what separates two properties or two fields."""
+        for value in ("web, api", 'a "b", c', '"a", "b"', "a - b", "] - [", 'x["a"]', "a: b"):
+            with self.subTest(value=value):
+                self.assertEqual(
+                    self._parse(f'us-east-1 - EC2Instance - i-1 - [Identifier: "i-1", Note: "{value}", tag:Note: "{value}"] - would remove'),
+                    ("i-1", {"Tag": {"Note": value}, "Identifier": "i-1", "Note": value}, "would remove"))
+
+    def test_parse_line_with_dash_in_id_without_details(self):
+        """Test that the removal status is what follows the last separator."""
+        for resource_id in ("prod - web", "a - b - c", "prod - [web]"):
+            with self.subTest(resource_id=resource_id):
+                self.assertEqual(self._parse(f"us-east-1 - ElasticBeanstalkApplication - {resource_id} - would remove"),
+                                 (resource_id, {}, "would remove"))
+
+    def test_parse_line_cut_between_properties(self):
+        """Test that the last complete value is kept exactly when the next property is cut."""
+        for cut in ("", ",", ", ", ", role:Pa", ", role:Path:"):
+            for end, status in ((" - would remove", "would remove"), ("<<OutputTruncated>>", "<<OutputTruncated>>")):
+                with self.subTest(cut=cut, end=end):
+                    self.assertEqual(self._parse(f'global - IAMRolePolicy - a -> b - [PolicyName: "p"{cut}{end}'),
+                                     ("a -> b", {"PolicyName": "p"}, status))
+
     def test_parse_line_with_brackets_or_dashes_in_id(self):
         """Test that an ID which looks like details or like a separator is kept whole."""
         for resource_id in ("[prod] CPU high", "[prod: eu] CPU high", "CPU - high"):

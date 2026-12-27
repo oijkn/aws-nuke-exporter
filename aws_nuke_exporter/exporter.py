@@ -16,11 +16,13 @@ class AwsNukeExporter:
     # aws-nuke omits the ID or the Details of resource types that have none.
     # The lookahead tells the start of the Details from a "[" inside an ID.
     DETAILS_START_PATTERN = re.compile(rf'(?:(.*?) - )??\[(?=\] - |[^"\[\]]*(?:: "|{TRUNCATED}))(.*)')
-    DETAILS_END_PATTERN = re.compile(rf'(|.*?")\](?: - |[ -]*(?={TRUNCATED}|$))(.*)')
+    DETAILS_END_PATTERN = re.compile(rf'(|.*")\](?: - |[ -]*(?={TRUNCATED}|$))(.*)')
     CUT_DETAILS_PATTERN = re.compile(r'(.*) - ([^"]+)')
-    CUT_AFTER_VALUE_PATTERN = re.compile(rf'(?<!: )",?(?:{TRUNCATED})?$')
+    CUT_AFTER_VALUE_PATTERN = re.compile(r'(?<!: )"(?:,[^"]*)?$')
+    # aws-nuke escapes nothing, so a comma separates two properties only when a new key follows it
+    PROPERTY_SEPARATOR_PATTERN = re.compile(r'(?<="), (?=[^"]*: ")')
     QUOTED_VALUE_PATTERN = re.compile(r'"?(.*?)"?')  # A value can hold quotes of its own
-    ID_PATTERN = re.compile(r"(\S.*?) - (?:\[(.*?)\] - )?(\S.*)")
+    ID_PATTERN = re.compile(r'(\S.*?)(?: - \[([^"]*: [^"]*)\])? - ((?! )(?:(?! - ).)+)$')
 
     def __init__(self, report_path, output_format="json", destination=None, logger=None):
         self.report_path = report_path
@@ -50,6 +52,16 @@ class AwsNukeExporter:
                 details[key] = value
         return {k: v for k, v in details.items() if v}  # Remove empty sections
 
+    def _drop_cut_property(self, details):
+        """Leave out what follows the last complete property, or keep the details as they are if a value was cut."""
+        text = details[:-len(self.TRUNCATED)] if details.endswith(self.TRUNCATED) else details
+        complete = self.CUT_AFTER_VALUE_PATTERN.search(text)
+        return text[:complete.start() + 1] if complete else details
+
+    def _split_properties(self, details):
+        """Split the details into properties."""
+        return self.PROPERTY_SEPARATOR_PATTERN.split(details) if '"' in details else details.split(", ")
+
     def _split_id_details_status(self, text):
         """Split the end of a line into ID, details and removal status, any of which can be missing."""
         start = self.DETAILS_START_PATTERN.match(text)
@@ -58,11 +70,11 @@ class AwsNukeExporter:
             end = self.DETAILS_END_PATTERN.match(details)
             if end:
                 return (resource_id, *end.groups())
-            cut = self.CUT_DETAILS_PATTERN.fullmatch(details)
-            if cut and not details.endswith(self.TRUNCATED):
-                return (resource_id, *cut.groups())
             status = self.TRUNCATED if details.endswith(self.TRUNCATED) else ""
-            return resource_id, self.CUT_AFTER_VALUE_PATTERN.sub('"', details), status
+            cut = self.CUT_DETAILS_PATTERN.fullmatch(details)
+            if cut and not status:
+                details, status = cut.groups()
+            return resource_id, self._drop_cut_property(details), status
 
         match = self.ID_PATTERN.match(text)
         if match:
@@ -88,7 +100,7 @@ class AwsNukeExporter:
             "Region": region,
             "ResourceType": resource_type,
             "ID": resource_id or "",
-            "Details": self._parse_and_structure_details(details.split(", ")) if details else {},
+            "Details": self._parse_and_structure_details(self._split_properties(details)) if details else {},
             "RemovalStatus": status,
         }
 
