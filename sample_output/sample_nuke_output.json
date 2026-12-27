@@ -26,57 +26,6 @@
                 "RemovalStatus": "would remove"
             }
         ],
-        "IAMUser": [
-            {
-                "Region": "global",
-                "ResourceType": "IAMUser",
-                "ID": "xxx-xxx-xxx",
-                "Details": {
-                    "Tag": {
-                        "Application": "xxx-xxx-xxx",
-                        "Automated": "true",
-                        "Billing": "sbx",
-                        "Name": "xxx-xxx-xxx",
-                        "Project": "xxx-xxx-xxx",
-                        "ServiceLevel": "AlwaysOn"
-                    },
-                    "CreateDate": "xxx-xxx-xxx",
-                    "Name": "xxx-xxx-xxx"
-                },
-                "RemovalStatus": "would remove"
-            }
-        ],
-        "IAMRolePolicyAttachment": [
-            {
-                "Region": "global",
-                "ResourceType": "IAMRolePolicyAttachment",
-                "ID": "xxx-xxx-xxx -> xxx-xxx-xxx",
-                "Details": {
-                    "Tag": {
-                        "role:Application": "indasmart",
-                        "role:Automated": "true",
-                        "role:Billing": "sbx",
-                        "role:Name": "execmgr",
-                        "role:Project": "indasmart",
-                        "role:ServiceLevel": "AlwaysOn"
-                    },
-                    "PolicyArn": "xxx-xxx-xxx",
-                    "PolicyName": "xxx-xxx-xxx",
-                    "RoleCreateDate": "xxx-xxx-xxx",
-                    "RoleLastUsed": "xxx-xxx-xxx",
-                    "RoleName": "xxx-xxx-xxx",
-                    "RolePath": "/"
-                },
-                "RemovalStatus": "would remove"
-            },
-            {
-                "Region": "global",
-                "ResourceType": "IAMRolePolicyAttachment",
-                "ID": "1mAWSServiceRoleForMigrationHub -> MigrationHubServiceRolePolicy",
-                "Details": {},
-                "RemovalStatus": "[PolicyArn: \"xxx-xxx-xxx\", PolicyName: \"MigrationHubServiceRolePolicy\", RoleCreateDate: \"xxx-xxx-xxx\", RoleLastUsed: \"xxx-xxx-xxx\", RoleName: \"AWSServiceRoleForMigrationHub\", RolePath: \"/xxx-xxx-xxx - cannot detach from service roles"
-            }
-        ],
         "IAMRolePolicy": [
             {
                 "Region": "global",
@@ -106,8 +55,68 @@
                 "Region": "global",
                 "ResourceType": "IAMRolePolicy",
                 "ID": "xxx-xxx-xxx -> terraform-2023111309155894560000000c",
-                "Details": {},
-                "RemovalStatus": "[PolicyName: \"terraform-2023111309155894560000000c\", role:CreateDate:<<OutputTruncated>>"
+                "Details": {
+                    "PolicyName": "terraform-2023111309155894560000000c"
+                },
+                "RemovalStatus": "<<OutputTruncated>>"
+            }
+        ],
+        "IAMRolePolicyAttachment": [
+            {
+                "Region": "global",
+                "ResourceType": "IAMRolePolicyAttachment",
+                "ID": "xxx-xxx-xxx -> xxx-xxx-xxx",
+                "Details": {
+                    "Tag": {
+                        "role:Application": "indasmart",
+                        "role:Automated": "true",
+                        "role:Billing": "sbx",
+                        "role:Name": "execmgr",
+                        "role:Project": "indasmart",
+                        "role:ServiceLevel": "AlwaysOn"
+                    },
+                    "PolicyArn": "xxx-xxx-xxx",
+                    "PolicyName": "xxx-xxx-xxx",
+                    "RoleCreateDate": "xxx-xxx-xxx",
+                    "RoleLastUsed": "xxx-xxx-xxx",
+                    "RoleName": "xxx-xxx-xxx",
+                    "RolePath": "/"
+                },
+                "RemovalStatus": "would remove"
+            },
+            {
+                "Region": "global",
+                "ResourceType": "IAMRolePolicyAttachment",
+                "ID": "1mAWSServiceRoleForMigrationHub -> MigrationHubServiceRolePolicy",
+                "Details": {
+                    "PolicyArn": "xxx-xxx-xxx",
+                    "PolicyName": "MigrationHubServiceRolePolicy",
+                    "RoleCreateDate": "xxx-xxx-xxx",
+                    "RoleLastUsed": "xxx-xxx-xxx",
+                    "RoleName": "AWSServiceRoleForMigrationHub",
+                    "RolePath": "/xxx-xxx-xxx"
+                },
+                "RemovalStatus": "cannot detach from service roles"
+            }
+        ],
+        "IAMUser": [
+            {
+                "Region": "global",
+                "ResourceType": "IAMUser",
+                "ID": "xxx-xxx-xxx",
+                "Details": {
+                    "Tag": {
+                        "Application": "xxx-xxx-xxx",
+                        "Automated": "true",
+                        "Billing": "sbx",
+                        "Name": "xxx-xxx-xxx",
+                        "Project": "xxx-xxx-xxx",
+                        "ServiceLevel": "AlwaysOn"
+                    },
+                    "CreateDate": "xxx-xxx-xxx",
+                    "Name": "xxx-xxx-xxx"
+                },
+                "RemovalStatus": "would remove"
             }
         ]
     },
@@ -162,9 +171,12 @@
             {
                 "Region": "us-east-1",
                 "ResourceType": "ECSTask",
-                "ID": "arn:aws:ecs:us-east-1:xxxx:task/ecs-cluster-xxxx/xxxxxxxxxxxx -> arn:aws:ecs:us-east-1:xxxx:cluster/ecs-cluster-xxxx",
-                "Details": {},
-                "RemovalStatus": "arn:aws:ecs:us-east-1:xxxx:cluster/ecs-cluster-xxxx - [ClusterARN: \"arn:aws:ecs:us-east-1:xxxx:cluster/ecs-cluster-xxxx\", TaskARN: \"arn:aws:ecs:us-east-1:xxxx:task/ecs-cluster-xxxx/xxxxxxxxxxxx\"] - would remove"
+                "ID": "",
+                "Details": {
+                    "ClusterARN": "arn:aws:ecs:us-east-1:xxxx:cluster/ecs-cluster-xxxx",
+                    "TaskARN": "arn:aws:ecs:us-east-1:xxxx:task/ecs-cluster-xxxx/xxxxxxxxxxxx"
+                },
+                "RemovalStatus": "would remove"
             }
         ],
         "NetpuneSnapshot": [
